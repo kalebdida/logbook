@@ -143,6 +143,18 @@ export function showLock(reason) {
       }, 60);
     });
 
+    // the on-screen keyboard shrinks the window on phones; keep the scene at the
+    // full screen height so it doesn't re-crop and jump while you type
+    var lastW = 0, tallest = 0;
+    function pinSceneHeight() {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (w !== lastW) { lastW = w; tallest = h; }       // turned the phone: start over
+      else if (h > tallest) tallest = h;                  // keyboard closed: grow back
+      el.style.setProperty("--lock-h", tallest + "px");
+    }
+    pinSceneHeight();
+    window.addEventListener("resize", pinSceneHeight, { passive: true });
+
     // the scene drifts a little with the pointer
     if (!reduceMotion()) {
       el.addEventListener("pointermove", function (e) {
@@ -234,6 +246,7 @@ export function showLock(reason) {
         }
         setConnection({ token: res.token || "", username: who });
         await leave();
+        window.removeEventListener("resize", pinSceneHeight);
         el.remove();
         document.body.classList.remove("has-overlay");
         waiting = null;

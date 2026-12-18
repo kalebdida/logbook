@@ -532,12 +532,12 @@ html[data-background="window"] .scene { filter: blur(1.4px) saturate(1.1); }
   inset: 0;
   z-index: 90;
   display: grid;
-  place-items: center;
+  place-items: safe center;   /* safe: a card taller than the space (keyboard open) scrolls instead of losing its top */
   padding: max(20px, 5vh) 16px;
   overflow: auto;
   background: linear-gradient(180deg, var(--scene-sky-top), var(--scene-sky-mid) 70%, var(--scene-sky-low));
 }
-.lock-scene { position: fixed; inset: 0; pointer-events: none; }
+.lock-scene { position: fixed; top: 0; left: 0; right: 0; height: var(--lock-h, 100%); pointer-events: none; }
 .lock-scene .scene { width: 100%; height: 100%; }
 .lock-scene::after {
   content: "";
