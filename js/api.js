@@ -590,15 +590,16 @@ export function apiTelegramUnlink() { return request("/telegram/link", { method:
 
 export async function apiGetProfile() {
   var p = await request("/profile");
-  return { birthday: p.birthday || null, petName: p.pet_name || "" };
+  return { birthday: p.birthday || null, petName: p.pet_name || "", voice: p.voice === "brutal" ? "brutal" : "sweet" };
 }
 
 export async function apiSaveProfile(values) {
   var body = {};
   if (values.birthday !== undefined) body.birthday = values.birthday || null;
   if (values.petName !== undefined) body.pet_name = values.petName;
+  if (values.voice !== undefined) body.voice = values.voice;
   var p = await request("/profile", Object.assign({ method: "PUT" }, jsonBody(body)));
-  return { birthday: p.birthday || null, petName: p.pet_name || "" };
+  return { birthday: p.birthday || null, petName: p.pet_name || "", voice: p.voice === "brutal" ? "brutal" : "sweet" };
 }
 
 // ---------- sleep ----------

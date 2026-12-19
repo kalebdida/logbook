@@ -16,3 +16,4 @@ class Profile(Base, TimestampMixin):
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     birthday: Mapped[date_type | None] = mapped_column(Date, default=None)
     pet_name: Mapped[str] = mapped_column(String(24), default="")
+    voice: Mapped[str] = mapped_column(String(12), default="sweet", server_default="sweet")   # sweet | brutal

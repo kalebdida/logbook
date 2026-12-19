@@ -94,7 +94,7 @@ function sampleData() {
       { text: "Peace for the exams" },
       { text: "Wisdom about next year", answered_at: at(4, 9), answer: "Felt clear after talking with my dad." }
     ],
-    profile: { birthday: (new Date().getFullYear() - 18) + "-05-20", pet_name: "Mochi" }
+    profile: { birthday: (new Date().getFullYear() - 18) + "-05-20", pet_name: "Mochi", voice: "sweet" }
   };
 }
 

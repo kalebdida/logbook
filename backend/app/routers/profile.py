@@ -1,4 +1,4 @@
-"""The account's birthday and the cat's name, the same on every device."""
+"""The account's birthday, the cat's name and how it talks, the same on every device."""
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -13,7 +13,9 @@ router = APIRouter(prefix="/profile", tags=["Profile"])
 
 def read_profile(db: Session, uid: int) -> ProfileResponse:
     row = db.get(Profile, uid)
-    return ProfileResponse(birthday=row.birthday, pet_name=row.pet_name or "") if row else ProfileResponse()
+    if not row:
+        return ProfileResponse()
+    return ProfileResponse(birthday=row.birthday, pet_name=row.pet_name or "", voice=row.voice if row.voice in ("sweet", "brutal") else "sweet")
 
 
 @router.get("", response_model=ProfileResponse)
@@ -32,5 +34,7 @@ def put_profile(body: ProfileUpdate, uid: int = Depends(current_user_id), db: Se
         row.birthday = changes["birthday"]
     if changes.get("pet_name") is not None:
         row.pet_name = changes["pet_name"].strip()
+    if changes.get("voice") is not None:
+        row.voice = changes["voice"]
     db.commit()
     return read_profile(db, uid)

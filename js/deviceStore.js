@@ -522,14 +522,15 @@ function timeArg(v) {
 /* profile: the birthday and the cat's name */
 function profile() {
   var row = mem.meta.get("profile");
-  return { birthday: row ? row.birthday || null : null, pet_name: row ? row.pet_name || "" : "" };
+  return { birthday: row ? row.birthday || null : null, pet_name: row ? row.pet_name || "" : "", voice: row && row.voice === "brutal" ? "brutal" : "sweet" };
 }
 route("GET", "/profile", function () { return profile(); });
 route("PUT", "/profile", async function (p, q, body) {
   var next = profile();
   if ("birthday" in body) next.birthday = body.birthday == null ? null : dateArg(body.birthday, "birthday");
   if (body.pet_name != null) next.pet_name = text(String(body.pet_name), "pet_name", 24).trim();
-  await commit([put("meta", { key: "profile", birthday: next.birthday, pet_name: next.pet_name })]);
+  if (body.voice != null) next.voice = oneOf(body.voice, ["sweet", "brutal"], "voice");
+  await commit([put("meta", { key: "profile", birthday: next.birthday, pet_name: next.pet_name, voice: next.voice || "sweet" })]);
   return profile();
 });
 route("POST", "/deadlines", async function (p, q, body) {
@@ -868,7 +869,7 @@ route("POST", "/backup/restore", async function (p, q, body) {
     var prof = profile();
     if (!prof.birthday && body.profile.birthday && DATE_RE.test(body.profile.birthday)) prof.birthday = body.profile.birthday;
     if (!prof.pet_name && typeof body.profile.pet_name === "string") prof.pet_name = body.profile.pet_name.trim().slice(0, 24);
-    ops.push(put("meta", { key: "profile", birthday: prof.birthday, pet_name: prof.pet_name }));
+    ops.push(put("meta", { key: "profile", birthday: prof.birthday, pet_name: prof.pet_name, voice: prof.voice || "sweet" }));
   }
 
   await commit(ops);

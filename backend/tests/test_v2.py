@@ -478,11 +478,11 @@ def test_backup_carries_deadlines_and_prayers(client):
 
 
 def test_profile_and_deadline_times(client):
-    assert client.get("/profile").json() == {"birthday": None, "pet_name": ""}
+    assert client.get("/profile").json() == {"birthday": None, "pet_name": "", "voice": "sweet"}
     got = client.put("/profile", json={"birthday": "2008-03-04", "pet_name": "  Yuki "}).json()
-    assert got == {"birthday": "2008-03-04", "pet_name": "Yuki"}
+    assert got == {"birthday": "2008-03-04", "pet_name": "Yuki", "voice": "sweet"}
     assert client.put("/profile", json={"pet_name": "x" * 25}).status_code == 422
-    assert client.put("/profile", json={"birthday": None}).json() == {"birthday": None, "pet_name": "Yuki"}
+    assert client.put("/profile", json={"birthday": None}).json() == {"birthday": None, "pet_name": "Yuki", "voice": "sweet"}
 
     d = client.post("/deadlines/", json={"title": "Essay", "due_date": "2026-11-01", "due_time": "23:59"}).json()
     assert d["due_time"] == "23:59"

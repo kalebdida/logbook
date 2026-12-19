@@ -145,6 +145,14 @@ export function renderSettings() {
           '<span class="setting-text"><span class="setting-label">Its name</span></span>' +
           '<input class="text-input" id="prefMascotName" maxlength="24" value="' + escapeHtml(p.mascotName || "Mochi") + '">' +
         "</label>" +
+        '<div class="setting-row setting-row--stack">' +
+          '<span class="setting-text"><span class="setting-label">How it talks to you</span>' +
+          '<span class="setting-hint">In the chat and on Telegram. Brutal roasts your excuses and swears; it goes soft when you\'re really hurting.</span></span>' +
+          '<div class="segmented" role="radiogroup" aria-label="How it talks to you">' +
+            '<button type="button" class="seg-btn" role="radio" data-voice="sweet">Sweet</button>' +
+            '<button type="button" class="seg-btn" role="radio" data-voice="brutal">Brutal</button>' +
+          "</div>" +
+        "</div>" +
         giftsRow() +
       "</section>" +
       '<section class="settings-card settings-card--wide" id="settingsAccount" hidden></section>' +
@@ -372,7 +380,26 @@ function wire(el) {
       toast(e.target.value ? "Your clock is on the Today page" : "Birthday removed");
     }).catch(function () { toast("Couldn't save that", "error"); });
   });
+  function showVoice(v) {
+    el.querySelectorAll("[data-voice]").forEach(function (b) {
+      var on = b.dataset.voice === v;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  showVoice(getProfile().voice || "sweet");
+  el.querySelectorAll("[data-voice]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = b.dataset.voice;
+      showVoice(v);
+      saveProfile({ voice: v }).then(function () {
+        toast(v === "brutal" ? "Brutal mode on. You asked for it." : "Back to sweet");
+      }).catch(function () { showVoice(getProfile().voice || "sweet"); toast("Couldn't save that", "error"); });
+    });
+  });
+
   onProfile(function (prof) {
+    showVoice(prof.voice || "sweet");
     var b = el.querySelector("#prefBirthday");
     if (b && document.activeElement !== b) b.value = prof.birthday || "";
     var n = el.querySelector("#prefMascotName");
