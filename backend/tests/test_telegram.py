@@ -210,8 +210,12 @@ def test_morning_message_goes_out_once_at_the_hour(server, tg, monkeypatch):
     assert asyncio.run(bot.morning_tick(seven_local)) == 1
     assert "Good morning" in tg.last_text() and "Be still" in tg.last_text()
     assert asyncio.run(bot.morning_tick(seven_local + timedelta(minutes=5))) == 0
+    # woken late the next day: it still comes, once; not when half the day is gone
+    assert asyncio.run(bot.morning_tick(seven_local + timedelta(days=1, hours=2))) == 1
+    assert asyncio.run(bot.morning_tick(seven_local + timedelta(days=1, hours=3))) == 0
+    assert asyncio.run(bot.morning_tick(seven_local + timedelta(days=2, hours=5))) == 0
     c.patch("/telegram/link", json={"morning_off": True}, headers=h(admin))
-    assert asyncio.run(bot.morning_tick(seven_local + timedelta(days=1))) == 0
+    assert asyncio.run(bot.morning_tick(seven_local + timedelta(days=3))) == 0
 
 
 def test_plain_words_go_to_the_companion(server, tg, monkeypatch):

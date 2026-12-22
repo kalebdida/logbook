@@ -146,18 +146,26 @@ Gemini, and paste the key. It's saved in that browser only.
 
 ### 6. Optional: keep the server awake
 
+On Render the server pings itself every 8 minutes from 06:45 to 23:00 Addis time
+(`backend/app/keepawake.py`), and stays up later when a deadline reminder is still
+due that night. After that it sleeps; opening the app or writing to the bot wakes it
+in about a minute. Set `LOGBOOK_SLEEP_HOURS` to other hours (`01:00-06:45`), or to
+`off` to never sleep.
+
 `.github/workflows/keepwarm.yml` pings the server's `/health` every 10
-minutes so Render doesn't put the server to sleep (the same address as the
-Pages build: `LOGBOOK_API_URL`, or the default written in the workflow).
+minutes over the same hours, and at 06:50 to wake it for the morning message (the
+same address as the Pages build: `LOGBOOK_API_URL`, or the default written in the
+workflow). When the server is woken late, the 7:00 message still goes out, up to
+three hours late.
 
 It helps, but it isn't a guarantee. GitHub's scheduled runs are best effort:
 they often start several minutes late and some get dropped when GitHub is
 busy, so the server will still nap now and then (the loading screen covers
 it). GitHub also switches scheduled workflows off in a public repo after 60
-days without commits; turn it back on from the Actions tab. Keeping one
-service awake all month uses about 730 of Render's 750 free instance hours, so
-it's fine for one service but not two. To stop it, disable the workflow in the
-Actions tab.
+days without commits; turn it back on from the Actions tab. All free services of
+a Render workspace share 750 instance hours a month. Awake all month, one service
+uses about 730; sleeping at night, about 500, which leaves room for a second one.
+To stop it, disable the workflow in the Actions tab.
 
 ## Inviting friends
 
@@ -202,8 +210,8 @@ Without it they can add their own key in settings.
   plainly and keeps checking in the background.
 - Neon suspends the database after 5 minutes idle and resumes on the next
   query in about a second.
-- Render gives 750 free instance hours a month, enough for one service running
-  all month.
+- Render gives 750 free instance hours a month, shared by all free services of
+  the workspace. When they run out, all of them stop until the 1st.
 
 ## Moving your existing data up
 
@@ -267,6 +275,7 @@ Server (environment variables on Render, or `backend/.env`):
 | `LOGBOOK_CORS_ORIGINS` | Sites allowed to call the API from a browser, comma-separated, e.g. `https://kalebdida.github.io`. Added to the defaults: any site when a password is set, only this computer when not |
 | `LOGBOOK_AI_FOR_EVERYONE` | `true` lets invited accounts use the server's AI key. Default `false` |
 | `LOGBOOK_TRUST_PROXY` | Read the client address from `X-Forwarded-For` (for the login limits). Default: on when running on Render, off elsewhere. Only turn it on behind a proxy that sets that header |
+| `LOGBOOK_SLEEP_HOURS` | When the server stops keeping itself awake, in Addis time. Default `23:00-06:45`; `off` keeps it awake all night |
 | `LOGBOOK_SECRET` | Signs login tokens. If unset, a random one is created in `backend/.logbook-secret` (or `LOGBOOK_SECRET_FILE`) |
 | `LOGBOOK_TOKEN_DAYS` | How long a login lasts. Default 30 |
 | `LOGBOOK_ENVIRONMENT` | `production` refuses to start without `LOGBOOK_PASSWORD` |

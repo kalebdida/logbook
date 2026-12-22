@@ -79,7 +79,9 @@ small enough that a cut-off session can pick up from `git log`.
   **Every data query filters on `user_id`**: new routes take `uid = Depends(current_user_id)`, and
   `tests/test_accounts.py` must cover them. The admin never gets an endpoint that reads others' data.
 - AI keys on the server never reach the browser; invited accounts use it only with `LOGBOOK_AI_FOR_EVERYONE`.
-- `app/keepawake.py`: on Render the server pings its own `/ping` every 8 minutes (free plan sleeps after 15).
+- `app/keepawake.py`: on Render the server pings its own `/ping` every 8 minutes (free plan sleeps after 15), except
+  23:00-06:45 Addis time, so it can sleep (free sites share 750 hours a month). It stays up while a reminder is due.
+  `LOGBOOK_SLEEP_HOURS` changes the hours. A new thing that sends messages at night must be added to `reminder_before`.
 - `app/telegram.py`: the Telegram bot. The admin pastes a BotFather token in Settings → Telegram (stored in
   `app_settings`, never sent to a browser); webhook on a public https server, polling otherwise. Chats link to
   accounts with one-time codes (`telegram_links`); every handler works only on the linked account's rows.

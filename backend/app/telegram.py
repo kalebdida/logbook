@@ -1340,6 +1340,9 @@ def spawn(coro) -> None:
 
 # ---------- running in the background ----------
 
+LATE_HOURS = 4
+
+
 async def morning_tick(now: datetime | None = None) -> int:
     """Sends the morning message to everyone whose hour it is. Returns how many went out."""
     if not links_cache:
@@ -1351,7 +1354,10 @@ async def morning_tick(now: datetime | None = None) -> int:
         if hour is None:
             continue
         local = now + timedelta(minutes=link["tz"])
-        if local.hour != hour or link["last"] == local.date():
+        # The server sleeps at night and may be woken late: then the message comes a few hours late rather than not at all.
+        # Only for someone who has been getting it, so linking at noon doesn't bring a "good morning".
+        late = LATE_HOURS if link["last"] and (local.date() - link["last"]).days <= 2 else 1
+        if not hour <= local.hour < hour + late or link["last"] == local.date():
             continue
         link["last"] = local.date()
         with SessionLocal() as db:
@@ -1430,6 +1436,12 @@ async def nudge_tick(now: datetime | None = None) -> int:
     if len(nudges_sent) > 5000:
         nudges_sent.clear()
     return sent
+
+
+def reminder_before(until: datetime, now: datetime) -> bool:
+    """Whether a deadline reminder is still to be sent before then, so the server shouldn't fall asleep yet."""
+    return any(kind == "due" and key not in nudges_sent and now - timedelta(minutes=10) < when < until
+               for plan in nudge_plans.values() for when, key, kind, _ in plan["items"])
 
 
 async def poll_forever() -> None:

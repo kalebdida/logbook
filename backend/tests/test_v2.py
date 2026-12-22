@@ -421,6 +421,7 @@ def test_keep_awake_pings_its_own_address(monkeypatch):
             return httpx.Response(200, json={"ok": True})
 
     monkeypatch.setattr(keepawake.httpx, "AsyncClient", FakeClient)
+    monkeypatch.setattr(keepawake, "may_sleep", lambda: False)     # whatever time the tests run
 
     async def go():
         task = asyncio.create_task(keepawake.run("https://example.onrender.com", every=0.01))
@@ -430,6 +431,48 @@ def test_keep_awake_pings_its_own_address(monkeypatch):
 
     asyncio.run(go())
     assert seen[:3] == ["https://example.onrender.com/ping"] * 3
+
+    async def night():
+        seen.clear()
+        monkeypatch.setattr(keepawake, "may_sleep", lambda: True)
+        task = asyncio.create_task(keepawake.run("https://example.onrender.com", every=0.005))
+        await asyncio.sleep(0.05)
+        assert not task.done() and seen == []      # still running, just quiet
+        monkeypatch.setattr(keepawake, "may_sleep", lambda: False)
+        await asyncio.sleep(0.05)
+        task.cancel()
+        assert seen
+
+    asyncio.run(night())
+
+
+def test_the_server_may_sleep_at_night_unless_a_reminder_is_due(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from app import keepawake, telegram
+
+    def addis(day, hour, minute=0):
+        return datetime(2026, 12, day, hour, minute, tzinfo=timezone(timedelta(hours=3))).astimezone(timezone.utc)
+
+    monkeypatch.delenv("LOGBOOK_SLEEP_HOURS", raising=False)
+    monkeypatch.setattr(telegram, "nudge_plans", {})
+    monkeypatch.setattr(telegram, "nudges_sent", set())
+    assert [keepawake.may_sleep(addis(22, h, m)) for h, m in ((7, 0), (6, 45), (12, 0), (22, 59))] == [False] * 4
+    assert [keepawake.may_sleep(addis(22, h, m)) for h, m in ((23, 0), (23, 59), (0, 0), (3, 0), (6, 44))] == [True] * 5
+
+    # a deadline without a time is announced at 23:59 the day before: up until then, asleep after
+    telegram.nudge_plans[1] = {"items": [(addis(22, 23, 59), "a", "due", ""), (addis(22, 21), "s", "streak", "")]}
+    assert not keepawake.may_sleep(addis(22, 23, 10)) and not keepawake.may_sleep(addis(23, 0, 5))
+    assert keepawake.may_sleep(addis(23, 0, 10))
+    telegram.nudges_sent.add("a")
+    assert keepawake.may_sleep(addis(22, 23, 59))
+    # one that's due after the night doesn't keep it up
+    telegram.nudge_plans[1] = {"items": [(addis(23, 9), "b", "due", "")]}
+    assert keepawake.may_sleep(addis(22, 23, 30))
+
+    monkeypatch.setenv("LOGBOOK_SLEEP_HOURS", "off")
+    assert not keepawake.may_sleep(addis(22, 3))
+    monkeypatch.setenv("LOGBOOK_SLEEP_HOURS", "01:00-05:00")
+    assert keepawake.may_sleep(addis(22, 1)) and not keepawake.may_sleep(addis(22, 0, 59)) and not keepawake.may_sleep(addis(22, 5))
 
 
 def test_verse_list_covers_a_year_without_repeats():

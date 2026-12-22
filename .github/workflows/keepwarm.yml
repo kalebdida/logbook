@@ -1,6 +1,8 @@
-# Pings your server every 10 minutes so Render's free plan doesn't
-# put it to sleep (it sleeps after 15 idle minutes, then takes about a minute
-# to wake).
+# Pings your server every 10 minutes during the day so Render's free plan
+# doesn't put it to sleep (it sleeps after 15 idle minutes, then takes about a
+# minute to wake). At night, 23:00 to 06:45 in Addis, it stays quiet so the
+# server can sleep; at 06:50 it wakes it for the 7:00 morning message.
+# The server keeps the same hours itself: backend/app/keepawake.py.
 #
 # Pings LOGBOOK_API_URL (a repo variable, same as the Pages build) if it's
 # set, otherwise the Render address written below.
@@ -12,13 +14,16 @@
 # - GitHub turns scheduled workflows off in a public repo after 60 days with
 #   no commits. Re-enable it from the Actions tab if that happens.
 # - An always-awake service uses about 730 of Render's free instance hours a
-#   month (750 at the time of writing). Fine for one service, not for two.
+#   month, and all free services of a workspace share 750. Sleeping at night
+#   leaves about 240 for another one.
 # To stop it, disable this workflow in the Actions tab, or delete the file.
 name: keep the server awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # Render sleeps after 15 idle minutes; GitHub often starts these late
+    # times are UTC; Addis is UTC+3
+    - cron: "50 3 * * *"         # 06:50 in Addis: wake it up
+    - cron: "*/10 4-19 * * *"    # Render sleeps after 15 idle minutes; GitHub often starts these late
   workflow_dispatch:
 
 permissions: {}
@@ -38,6 +43,12 @@ jobs:
         run: |
           if [ -z "$API_URL" ]; then
             echo "LOGBOOK_API_URL isn't set, nothing to ping."
+            exit 0
+          fi
+          # a run that GitHub starts hours late mustn't wake the server at night
+          now=$((10#$(date -u +%H%M)))
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && { [ "$now" -ge 2000 ] || [ "$now" -lt 345 ]; }; then
+            echo "it's night in Addis, letting the server sleep."
             exit 0
           fi
           # a sleeping server can take a minute to answer; don't fail the run
