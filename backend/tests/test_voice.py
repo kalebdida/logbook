@@ -44,8 +44,8 @@ def test_telegram_yuki_talks_the_way_the_account_chose(server, tg, monkeypatch):
         c.put("/profile", json={"voice": "brutal"}, headers=h(admin))
         run(message(41, "hey again"))
         s = systems[-1]
-        assert "BRUTAL MODE" in s and "Warm, sweet" not in s
-        assert "never who they are" in s and "drop brutal mode" in s                 # the limits ride along
+        assert "FULL BRUTAL MODE" in s and "Warm, sweet" not in s
+        assert "never who they are" in s and "drop the act completely" in s                 # the limits ride along
         assert "college counselor" in s and "[remember:" in s                         # nothing else was lost
     finally:
         settings.ai_provider, settings.ai_api_key = "", ""
